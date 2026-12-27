@@ -557,4 +557,40 @@
         <item quantity="one">%1$d barlang, szinkronizálva: %2$s</item>
         <item quantity="other">%1$d barlang, szinkronizálva: %2$s</item>
     </plurals>
+
+    <!-- Italian caves: Friuli-Venezia Giulia (catastogrotte.regione.fvg.it) -->
+    <string name="fvg_name">Friuli-Venezia Giulia barlangkataszter</string>
+    <string name="fvg_short">Catasto FVG</string>
+    <string name="fvg_group">Olasz barlangok</string>
+    <string name="fvg_toggle">Friuli-Venezia Giulia barlangjai</string>
+    <string name="fvg_toggle_about">A Friuli-Venezia Giulia tartományi kataszter barlangjai, a térképen és a listákban</string>
+    <string name="fvg_download">Barlangok letöltése</string>
+    <string name="fvg_download_about">A catastogrotte.regione.fvg.it oldalról, kb. 0,6 MB</string>
+    <string name="fvg_sync">Barlangok szinkronizálása</string>
+    <string name="fvg_failed">Nem sikerült szinkronizálni: %s</string>
+    <string name="fvg_status">a catastogrotte.regione.fvg.it hibát adott vissza (%d).</string>
+    <string name="fvg_unreadable">a catastogrotte.regione.fvg.it megváltozott, az app már nem tudja olvasni.</string>
+    <string name="fvg_save_failed">a barlangokat nem sikerült menteni.</string>
+    <string name="fvg_open_page">Megnyitás a catastogrotte.regione.fvg.it oldalon</string>
+    <string name="fvg_status_label">Állapot</string>
+    <string name="fvg_entrance_type">Bejárat típusa</string>
+    <string name="fvg_horizontal">Vízszintes</string>
+    <string name="fvg_vertical">Függőleges</string>
+    <string name="fvg_destroyed">Elpusztult</string>
+    <string name="fvg_unlocatable">Nem található</string>
+    <string name="fvg_slovenian_name">Szlovén név</string>
+    <string name="fvg_local_number">Helyi kataszteri szám</string>
+    <string name="fvg_total_entrances">Bejáratok száma</string>
+    <string name="fvg_position_reliability">Pozíció megbízhatósága</string>
+    <string name="fvg_plaque">Kataszteri tábla</string>
+    <string name="fvg_area">Karsztterület</string>
+    <string name="fvg_bottom_elevation">Végpont tszf. magassága</string>
+    <string name="fvg_plan_length">Alaprajzi hossz</string>
+    <string name="fvg_spatial_length">Térbeli hossz</string>
+    <string name="fvg_positive_drop">Pozitív szintkülönbség</string>
+    <string name="coverage_fvg">Friuli-Venezia Giulia, Észak-Olaszország és Nyugat-Szlovénia</string>
+    <plurals name="fvg_synced">
+        <item quantity="one">%1$d barlang, szinkronizálva: %2$s</item>
+        <item quantity="other">%1$d barlang, szinkronizálva: %2$s</item>
+    </plurals>
 </resources>

@@ -96,6 +96,21 @@ fun MoreScreen(vm: MapViewModel, onOpenPacks: () -> Unit) {
                 ) { vm.syncExpedition() }
                 if (vm.syncingExpedition) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
             }
+            SettingsGroup(str(R.string.fvg_group)) {
+                val synced by vm.fvg.collectAsStateWithLifecycle()
+                ToggleRow(Icons.Rounded.Terrain, str(R.string.fvg_toggle), str(R.string.fvg_toggle_about), vm.settings.fvgCaves)
+                ActionRow(
+                    Icons.Rounded.Download, str(if (synced == null) R.string.fvg_download else R.string.fvg_sync),
+                    when {
+                        vm.syncingFvg -> str(R.string.updating)
+                        else -> vm.fvgError ?: synced?.let {
+                            val date = DateFormat.getDateInstance(DateFormat.MEDIUM, Strings.locale).format(Date(it.atMs))
+                            plural(R.plurals.fvg_synced, it.caveCount, date)
+                        } ?: str(R.string.fvg_download_about)
+                    },
+                ) { vm.syncFvg() }
+                if (vm.syncingFvg) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+            }
             SettingsGroup(str(R.string.competition)) {
                 ToggleRow(
                     Icons.Rounded.Flag, str(R.string.competition_mode),

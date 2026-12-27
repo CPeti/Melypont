@@ -69,22 +69,35 @@ object Cadastre {
     suspend fun fetch(ref: String): Result<CadastreEntry> = withContext(Dispatchers.IO) {
         runCatching {
             val expedition = ExpeditionCaves.owns(ref)
-            val url = if (expedition) ExpeditionCaves.pageUrl(ref) else pageUrl(ref)
+            val fvg = FvgCaves.owns(ref)
+            val url = when {
+                expedition -> ExpeditionCaves.pageUrl(ref)
+                fvg -> FvgCaves.pageUrl(ref)
+                else -> pageUrl(ref)
+            }
             val connection = (URL(url).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 20_000
                 readTimeout = 30_000
                 setRequestProperty("User-Agent", USER_AGENT)
             }
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-                error(str(if (expedition) R.string.hse_status else R.string.register_status, connection.responseCode))
+            val html = try {
+                if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+                    val statusRes = when {
+                        expedition -> R.string.hse_status
+                        fvg -> R.string.fvg_status
+                        else -> R.string.register_status
+                    }
+                    error(str(statusRes, connection.responseCode))
+                }
+                connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            } finally {
+                connection.disconnect()
             }
-            val html = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            connection.disconnect()
             val now = System.currentTimeMillis()
-            val entry = if (expedition) {
-                ExpeditionCaves.parsePage(html, ref, now) ?: error(str(R.string.hse_unreadable))
-            } else {
-                parse(html, ref, url, now) ?: error(str(R.string.register_no_entry, ref))
+            val entry = when {
+                expedition -> ExpeditionCaves.parsePage(html, ref, now) ?: error(str(R.string.hse_unreadable))
+                fvg -> FvgCaves.parsePage(html, ref, url, now) ?: error(str(R.string.fvg_unreadable))
+                else -> parse(html, ref, url, now) ?: error(str(R.string.register_no_entry, ref))
             }
             cacheFile(ref)?.writeText(json.encodeToString(CadastreEntry.serializer(), entry))
             entry
@@ -222,6 +235,8 @@ object Cadastre {
                 else -> when (e) {
                     "amp" -> "&"; "lt" -> "<"; "gt" -> ">"; "quot" -> "\""; "apos" -> "'"
                     "nbsp" -> " "; "ndash" -> "–"; "mdash" -> "—"; "hellip" -> "…"
+                    "agrave" -> "à"; "egrave" -> "è"; "eacute" -> "é"; "igrave" -> "ì"; "ograve" -> "ò"; "ugrave" -> "ù"
+                    "Agrave" -> "À"; "Egrave" -> "È"; "Eacute" -> "É"; "laquo" -> "«"; "raquo" -> "»"
                     else -> null
                 }
             } ?: m.value

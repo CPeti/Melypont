@@ -98,10 +98,13 @@ import com.pczumbel.navigator.data.Cadastre
 import com.pczumbel.navigator.data.CadastreEntry
 import com.pczumbel.navigator.data.Cave
 import com.pczumbel.navigator.data.ExpeditionCaves
+import com.pczumbel.navigator.data.FvgCaves
 import com.pczumbel.navigator.data.Visit
 import com.pczumbel.navigator.data.explorationLabel
 import com.pczumbel.navigator.data.featureLabel
 import com.pczumbel.navigator.data.formatDistance
+import com.pczumbel.navigator.data.fvgEntranceTypeLabel
+import com.pczumbel.navigator.data.fvgStatusLabel
 import com.pczumbel.navigator.data.protectionLabel
 import com.pczumbel.navigator.data.registerLabel
 import com.pczumbel.navigator.plural
@@ -351,17 +354,25 @@ fun CaveSheet(
             ) {
                 if (visits.isNotEmpty()) VisitsSection(visits, onOpenVisit)
                 (register as? RegisterState.Loaded)?.entry?.images?.takeIf { it.isNotEmpty() }?.let { images ->
-                    Gallery(images, str(if (cave.isExpedition) R.string.hse_short else R.string.gallery_caption))
+                    val captionRes = when {
+                        cave.isExpedition -> R.string.hse_short
+                        cave.isFvg -> R.string.fvg_short
+                        else -> R.string.gallery_caption
+                    }
+                    Gallery(images, str(captionRes))
                 }
-                if (cave.isExpedition) {
-                    ExpeditionSection(cave, register)
-                } else if (isCatalogueCave) {
-                    RegisterSection(ref, register)
-                    OsmSection(cave, tags)
-                } else {
-                    SectionTitle(str(R.string.location))
-                    KeyValue(str(R.string.coordinates), coordinates(cave.lat, cave.lon))
-                    Muted(str(R.string.custom_event_point))
+                when {
+                    cave.isExpedition -> ExpeditionSection(cave, register)
+                    cave.isFvg -> FvgSection(cave, register)
+                    isCatalogueCave -> {
+                        RegisterSection(ref, register)
+                        OsmSection(cave, tags)
+                    }
+                    else -> {
+                        SectionTitle(str(R.string.location))
+                        KeyValue(str(R.string.coordinates), coordinates(cave.lat, cave.lon))
+                        Muted(str(R.string.custom_event_point))
+                    }
                 }
             }
         }
@@ -492,15 +503,25 @@ private fun KeyFacts(cave: Cave, tags: Map<String, String>, register: RegisterSt
     fun regField(label: String) = reg?.fields?.firstOrNull { it.label == label }?.value
         ?.takeUnless { it.startsWith("0 ") }
     fun metres(text: String) = text.replace("méter", "m")
-    val stats = if (cave.isExpedition) listOfNotNull(
-        cave.length?.toDoubleOrNull()?.let { formatMetres(it) to str(R.string.stat_long) },
-        cave.depth?.toDoubleOrNull()?.let { formatMetres(it) to str(R.string.stat_deep) },
-        cave.elevationM?.let { "${it.toInt()} m" to str(R.string.stat_elevation) },
-    ) else listOfNotNull(
-        (regField("Hossz") ?: (tags["length"] ?: cave.length)?.let { "$it m" })?.let { metres(it) to str(R.string.stat_long) },
-        (regField("Mélység") ?: (tags["depth"] ?: cave.depth)?.let { "$it m" })?.let { metres(it) to str(R.string.stat_deep) },
-        (tags["ele"] ?: cave.elevationM?.toInt()?.toString())?.let { "$it m" to str(R.string.stat_elevation) },
-    )
+    val stats = when {
+        cave.isFvg -> listOfNotNull(
+            (cave.length?.toDoubleOrNull()?.let(::formatMetres)
+                ?: regField("Sviluppo spaziale")
+                ?: regField("Sviluppo planimetrico"))?.let { it to str(R.string.stat_long) },
+            cave.depth?.toDoubleOrNull()?.let { formatMetres(it) to str(R.string.stat_deep) },
+            cave.elevationM?.let { "${it.toInt()} m" to str(R.string.stat_elevation) },
+        )
+        cave.isExpedition -> listOfNotNull(
+            cave.length?.toDoubleOrNull()?.let { formatMetres(it) to str(R.string.stat_long) },
+            cave.depth?.toDoubleOrNull()?.let { formatMetres(it) to str(R.string.stat_deep) },
+            cave.elevationM?.let { "${it.toInt()} m" to str(R.string.stat_elevation) },
+        )
+        else -> listOfNotNull(
+            (regField("Hossz") ?: (tags["length"] ?: cave.length)?.let { "$it m" })?.let { metres(it) to str(R.string.stat_long) },
+            (regField("Mélység") ?: (tags["depth"] ?: cave.depth)?.let { "$it m" })?.let { metres(it) to str(R.string.stat_deep) },
+            (tags["ele"] ?: cave.elevationM?.toInt()?.toString())?.let { "$it m" to str(R.string.stat_elevation) },
+        )
+    }
     StatRow(stats, Modifier.padding(top = 14.dp))
     Tags(listOfNotNull(regField("Védettség")?.let(::protectionLabel)), Modifier.padding(top = 12.dp, bottom = 4.dp))
 }
@@ -570,6 +591,39 @@ fun ExpeditionSection(cave: Cave, state: RegisterState) {
         }
     }
     cave.pageRef?.let { key -> LinkButton(str(R.string.hse_open_page)) { uri.openUri(ExpeditionCaves.pageUrl(key)) } }
+}
+
+/** What [FvgCaves] knows of a cave, which is always there, then what its cadastre page adds. */
+@Composable
+fun FvgSection(cave: Cave, state: RegisterState) {
+    val uri = LocalUriHandler.current
+    val tags = cave.tags
+    SectionTitle(str(R.string.fvg_name))
+    tags[FvgCaves.TAG_STATUS]?.let { list ->
+        KeyValue(str(R.string.fvg_status_label), list.split(';').joinToString(", ", transform = ::fvgStatusLabel))
+    }
+    tags[FvgCaves.TAG_MUNICIPALITY]?.let { comune ->
+        val place = tags[FvgCaves.TAG_PROVINCE]?.let { "$comune ($it)" } ?: comune
+        KeyValue(str(R.string.settlement), place)
+    }
+    tags[FvgCaves.TAG_ENTRANCE_TYPE]?.let { KeyValue(str(R.string.fvg_entrance_type), fvgEntranceTypeLabel(it)) }
+    tags["alt_name"]?.let { KeyValue(str(R.string.tag_alt_name), it) }
+    CoordinatesRow(cave)
+    when (state) {
+        is RegisterState.None -> {}
+        is RegisterState.Loading -> CircularProgressIndicator(Modifier.padding(top = 8.dp).size(16.dp), strokeWidth = 2.dp)
+        is RegisterState.Failed -> Muted(str(R.string.register_load_failed, state.message))
+        is RegisterState.Loaded -> {
+            state.entry.fields.forEach { KeyValue(registerLabel(it.label), it.value) }
+            SavedCopyNote(state)
+            state.entry.sections.forEach {
+                Spacer(Modifier.height(10.dp))
+                Text(registerLabel(it.label), style = MaterialTheme.typography.labelLarge)
+                Text(it.value, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+    LinkButton(str(R.string.fvg_open_page)) { uri.openUri(FvgCaves.pageUrl(cave)) }
 }
 
 @Composable

@@ -558,4 +558,40 @@
         <item quantity="one">%1$d cave, synced %2$s</item>
         <item quantity="other">%1$d caves, synced %2$s</item>
     </plurals>
+
+    <!-- Italian caves: Friuli-Venezia Giulia (catastogrotte.regione.fvg.it) -->
+    <string name="fvg_name">Friuli-Venezia Giulia Cave Cadastre</string>
+    <string name="fvg_short">Catasto FVG</string>
+    <string name="fvg_group">Italian caves</string>
+    <string name="fvg_toggle">Friuli-Venezia Giulia caves</string>
+    <string name="fvg_toggle_about">Caves of the Friuli-Venezia Giulia regional cadastre, on the map and in the lists</string>
+    <string name="fvg_download">Download caves</string>
+    <string name="fvg_download_about">From catastogrotte.regione.fvg.it, about 0.6 MB</string>
+    <string name="fvg_sync">Sync caves</string>
+    <string name="fvg_failed">Couldn’t sync: %s</string>
+    <string name="fvg_status">catastogrotte.regione.fvg.it answered with error %d.</string>
+    <string name="fvg_unreadable">catastogrotte.regione.fvg.it has changed, and the app can’t read it any more.</string>
+    <string name="fvg_save_failed">the caves could not be saved.</string>
+    <string name="fvg_open_page">Open on catastogrotte.regione.fvg.it</string>
+    <string name="fvg_status_label">Status</string>
+    <string name="fvg_entrance_type">Entrance type</string>
+    <string name="fvg_horizontal">Horizontal</string>
+    <string name="fvg_vertical">Vertical</string>
+    <string name="fvg_destroyed">Destroyed</string>
+    <string name="fvg_unlocatable">Not found</string>
+    <string name="fvg_slovenian_name">Slovenian name</string>
+    <string name="fvg_local_number">Local cadastre number</string>
+    <string name="fvg_total_entrances">Total entrances</string>
+    <string name="fvg_position_reliability">Position reliability</string>
+    <string name="fvg_plaque">Cadastral plaque</string>
+    <string name="fvg_area">Karst area</string>
+    <string name="fvg_bottom_elevation">Bottom elevation</string>
+    <string name="fvg_plan_length">Plan length</string>
+    <string name="fvg_spatial_length">Spatial length</string>
+    <string name="fvg_positive_drop">Positive drop</string>
+    <string name="coverage_fvg">Friuli-Venezia Giulia, northern Italy and western Slovenia</string>
+    <plurals name="fvg_synced">
+        <item quantity="one">%1$d cave, synced %2$s</item>
+        <item quantity="other">%1$d caves, synced %2$s</item>
+    </plurals>
 </resources>

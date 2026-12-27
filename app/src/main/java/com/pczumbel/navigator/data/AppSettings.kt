@@ -24,5 +24,7 @@ class AppSettings(context: Context) {
     val offlineOnly = Toggle("offline_only", false)
     /** The caves of [ExpeditionCaves], everywhere caves are shown. */
     val expeditionCaves = Toggle("expedition_caves", false)
+    /** The caves of [FvgCaves], everywhere caves are shown. */
+    val fvgCaves = Toggle("fvg_caves", false)
     val showCaveNames = Toggle("show_cave_names", false)
 }

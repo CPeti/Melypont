@@ -29,6 +29,12 @@ The 430 or so caves of the Hungarian Speleo Expedition Montenegro in the Lovćen
 [hse-montenegro.org](https://www.hse-montenegro.org/). Switch them on under *More → Montenegro
 caves*, and tap *Sync caves* now and then for new ones.
 
+### Italian caves (Friuli-Venezia Giulia)
+
+Nearly 8,900 caves from the Friuli-Venezia Giulia regional cave cadastre
+([catastogrotte.regione.fvg.it](https://catastogrotte.regione.fvg.it/)). Switch them on under
+*More → Friuli-Venezia Giulia caves*, and tap *Sync caves* to refresh them.
+
 ### Directions
 
 Hiking routes to a cave, with as many stops as you like, showing distance, walking time and climb.
@@ -86,6 +92,7 @@ Logbook) if you want to be sure of keeping it.
 | Register data, descriptions, photos | [National cave register](https://termeszetvedelem.hu/) (Országos Barlangnyilvántartás) |
 | Cave positions | [OpenStreetMap](https://www.openstreetmap.org/) contributors |
 | Montenegro caves | [Hungarian Speleo Expedition Montenegro](https://www.hse-montenegro.org/) |
+| Friuli-Venezia Giulia caves | [Catasto Speleologico Regionale FVG](https://catastogrotte.regione.fvg.it/) |
 | Routes | [BRouter](https://brouter.de/), on the phone or online |
 | 3D relief | Terrain Tiles (Mapzen, AWS Open Data) |
 

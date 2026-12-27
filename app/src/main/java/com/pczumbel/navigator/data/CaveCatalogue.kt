@@ -31,9 +31,11 @@ data class CatalogueCave(
     val entrances: List<Cave>,
 ) {
     val isExpedition: Boolean get() = ExpeditionCaves.owns(key)
+    val isFvg: Boolean get() = FvgCaves.owns(key)
+    val isExternal: Boolean get() = isExpedition || isFvg
 
     /** What [Cadastre] finds the cave's page by. */
-    val pageRef: String? get() = if (isExpedition) key else ref
+    val pageRef: String? get() = if (isExternal) key else ref
 
     /** Every key a visit or wish for this cave may have been stored under. */
     val keys: List<String> = (listOf(key) + entrances.flatMap { it.keys }).distinct()
@@ -89,7 +91,7 @@ fun buildCatalogue(
             named = !cave.name.isNullOrBlank(),
             lengthM = cave.length?.toDoubleOrNull(),
             verticalM = cave.depth?.toDoubleOrNull(),
-            settlement = null,
+            settlement = cave.tags[FvgCaves.TAG_MUNICIPALITY],
             protection = cave.tags["protection_title"],
             access = emptyList(),
             inRegister = false,
@@ -210,6 +212,21 @@ fun registerLabel(hu: String): String = when (hu) {
     "Leírás" -> str(R.string.tag_description)
     "Megközelítés" -> str(R.string.hse_approach)
     "Tudományos jegyzetek" -> str(R.string.hse_science)
+    "Nome principale sloveno" -> str(R.string.fvg_slovenian_name)
+    "Numero catasto locale" -> str(R.string.fvg_local_number)
+    "Numero totale ingressi" -> str(R.string.fvg_total_entrances)
+    "Affidabilità posizione" -> str(R.string.fvg_position_reliability)
+    "Presenza targhetta" -> str(R.string.fvg_plaque)
+    "Area geografica" -> str(R.string.fvg_area)
+    "Quota ingresso (s.l.m.)" -> str(R.string.hse_entrance_elevation)
+    "Quota fondo" -> str(R.string.fvg_bottom_elevation)
+    "Sviluppo planimetrico" -> str(R.string.fvg_plan_length)
+    "Sviluppo spaziale" -> str(R.string.fvg_spatial_length)
+    "Dislivello positivo" -> str(R.string.fvg_positive_drop)
+    "Profondità" -> str(R.string.depth)
+    "Dislivello totale" -> str(R.string.reg_vertical)
+    "Breve descrizione del percorso d'accesso" -> str(R.string.hse_approach)
+    "Descrizione dei vani interni della cavità" -> str(R.string.tag_description)
     "Szinonímák" -> str(R.string.reg_synonyms)
     "Denevér korlátozás" -> str(R.string.reg_bats)
     "Maximális csoportlétszám" -> str(R.string.reg_group_size)

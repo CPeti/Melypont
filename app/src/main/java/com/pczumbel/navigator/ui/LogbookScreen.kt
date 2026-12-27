@@ -51,6 +51,7 @@ import com.pczumbel.navigator.data.CaveRepository
 import com.pczumbel.navigator.data.Visit
 import com.pczumbel.navigator.data.VisitedEventPoint
 import com.pczumbel.navigator.data.ExpeditionCaves
+import com.pczumbel.navigator.data.FvgCaves
 import com.pczumbel.navigator.data.osmKey
 import com.pczumbel.navigator.plural
 import com.pczumbel.navigator.reason
@@ -193,6 +194,7 @@ fun LogbookScreen(mapVm: MapViewModel, onOpenVisit: (Visit) -> Unit, onOpenCave:
                                 wish.caveName,
                                 when {
                                     ExpeditionCaves.owns(wish.caveKey) -> str(R.string.hse_short)
+                                    FvgCaves.owns(wish.caveKey) -> str(R.string.fvg_short)
                                     wish.caveKey.startsWith("osm:") -> null
                                     else -> wish.caveKey
                                 },

@@ -202,6 +202,27 @@ class MapViewModel(app: Application, private val saved: SavedStateHandle) : Andr
         }
     }
 
+    // ---- FVG (Italy) caves --------------------------------------------------------------------
+    val fvg = container.fvg.synced
+    var syncingFvg by mutableStateOf(false)
+        private set
+    var fvgError by mutableStateOf<String?>(null)
+        private set
+
+    /** The first download also switches the caves on: that is what it's for. */
+    fun syncFvg() {
+        if (syncingFvg) return
+        syncingFvg = true
+        fvgError = null
+        viewModelScope.launch {
+            val first = !container.fvg.hasData()
+            container.fvg.sync()
+                .onSuccess { if (first) settings.fvgCaves.set(true) }
+                .onFailure { fvgError = str(R.string.fvg_failed, it.reason()) }
+            syncingFvg = false
+        }
+    }
+
     // ---- logbook ---------------------------------------------------------------------------
     private val logbook = container.logbook
     val visits = logbook.visits.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -481,6 +502,15 @@ class MapViewModel(app: Application, private val saved: SavedStateHandle) : Andr
                     if (selectedCave?.isExpedition == true) select(null)
                 } else if (!container.expedition.hasData()) {
                     syncExpedition()
+                }
+            }
+        }
+        viewModelScope.launch {
+            settings.fvgCaves.flow.collect { on ->
+                if (!on) {
+                    if (selectedCave?.isFvg == true) select(null)
+                } else if (!container.fvg.hasData()) {
+                    syncFvg()
                 }
             }
         }

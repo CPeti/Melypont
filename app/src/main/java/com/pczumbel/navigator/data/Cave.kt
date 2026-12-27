@@ -53,26 +53,32 @@ data class Cave(
 
     /** The national register's number, whichever tag it ended up in. */
     val registerRef: String?
-        get() = if (isExpedition) null else (caveRef?.takeIf { it.isNotBlank() } ?: ref?.takeIf { it.isNotBlank() })
+        get() = if (isExternal) null else (caveRef?.takeIf { it.isNotBlank() } ?: ref?.takeIf { it.isNotBlank() })
             // A few nodes have it as "Kataszteri szám: 4422-55".
             ?.let { CADASTRAL.find(it)?.value ?: it.trim() }
 
     /**
      * What visits are stored under: the cadastral number, which all entrances of one cave share
-     * and which outlives OSM edits, or the node id when there is none. Expedition caves have
-     * their id on that site.
+     * and which outlives OSM edits, or the node id when there is none. External sources have
+     * their own prefixed id.
      */
     val key: String get() = pageRef ?: osmKey(id)
     val keys: List<String> get() = listOf(key, osmKey(id)).distinct()
 
     /** What [Cadastre] finds the cave's page by. */
-    val pageRef: String? get() = if (isExpedition) caveRef else registerRef
+    val pageRef: String? get() = if (isExternal) caveRef else registerRef
 
-    /** The number to show: cadastral, or the expedition's own code. */
-    val number: String? get() = if (isExpedition) ref else registerRef
+    /** The number to show: cadastral, or the external source's own code/number. */
+    val number: String? get() = if (isExternal) ref else registerRef
 
     /** From [ExpeditionCaves] rather than OSM. */
-    val isExpedition: Boolean get() = id <= EXPEDITION_BASE
+    val isExpedition: Boolean get() = id in (FVG_BASE + 1)..EXPEDITION_BASE
+
+    /** From [FvgCaves] rather than OSM. */
+    val isFvg: Boolean get() = id <= FVG_BASE
+
+    /** From an optional external source rather than OSM. */
+    val isExternal: Boolean get() = id <= EXPEDITION_BASE
 
     /** Placed by the user ([CavePosition]) rather than mapped in OSM. */
     val isCustomPosition: Boolean get() = id in (EXPEDITION_BASE + 1)..CUSTOM_POSITION_BASE
@@ -91,8 +97,11 @@ data class Cave(
         private const val CUSTOM_POSITION_BASE = -1_000_000_000_000L
         // Below any custom position, and still exact as a JavaScript number, for the 3D map.
         private const val EXPEDITION_BASE = -1_000_000_000_000_000L
+        private const val FVG_BASE = -2_000_000_000_000_000L
 
         fun expeditionId(entranceId: Long): Long = EXPEDITION_BASE - entranceId
+
+        fun fvgId(entranceId: Long): Long = FVG_BASE - entranceId
 
         /** Stable and unique per cadastral number, and clear of OSM ids and event points. */
         fun customPositionId(ref: String): Long {

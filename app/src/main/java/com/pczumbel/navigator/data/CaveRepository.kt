@@ -11,8 +11,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.osmdroid.util.BoundingBox
 
-/** Every known entrance: those from OSM, stored here, and the expedition's while they are switched on. */
-class CaveRepository(context: Context, private val expedition: ExpeditionCaves) {
+/** Every known entrance: those from OSM, stored here, and optional external sources while switched on. */
+class CaveRepository(context: Context, private val expedition: ExpeditionCaves, private val fvg: FvgCaves) {
 
     private val appContext = context.applicationContext
 
@@ -24,7 +24,8 @@ class CaveRepository(context: Context, private val expedition: ExpeditionCaves) 
 
     private val dao = db.caveDao()
 
-    fun observeAll(): Flow<List<Cave>> = combine(dao.observeAll(), expedition.shown) { osm, hse -> osm + hse }
+    fun observeAll(): Flow<List<Cave>> =
+        combine(dao.observeAll(), expedition.shown, fvg.shown) { osm, hse, fvgCaves -> osm + hse + fvgCaves }
 
     fun observeCount(): Flow<Int> = dao.observeCount()
 
@@ -32,13 +33,15 @@ class CaveRepository(context: Context, private val expedition: ExpeditionCaves) 
         combine(
             dao.observeInBox(box.latSouth, box.latNorth, box.lonWest, box.lonEast),
             expedition.shown,
-        ) { osm, hse ->
-            osm + hse.filter { it.lat in box.latSouth..box.latNorth && it.lon in box.lonWest..box.lonEast }
+            fvg.shown,
+        ) { osm, hse, fvgCaves ->
+            val inBox: (Cave) -> Boolean = { it.lat in box.latSouth..box.latNorth && it.lon in box.lonWest..box.lonEast }
+            osm + hse.filter(inBox) + fvgCaves.filter(inBox)
         }
 
     suspend fun all(): List<Cave> = dao.all()
 
-    suspend fun byId(id: Long): Cave? = dao.byId(id) ?: expedition.byId(id)
+    suspend fun byId(id: Long): Cave? = dao.byId(id) ?: expedition.byId(id) ?: fvg.byId(id)
 
     /**
      * First run: load the Hungarian cave catalogue shipped in the APK (assets/caves_hu.json,

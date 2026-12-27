@@ -99,8 +99,16 @@ fun CaveDetailScreen(
         ) {
             Text(cave.name, style = MaterialTheme.typography.headlineMedium)
             Text(
-                listOfNotNull(cave.ref, cave.settlement, if (cave.inRegister) null else str(if (cave.isExpedition) R.string.hse_name else R.string.not_in_register))
-                    .joinToString(" · "),
+                listOfNotNull(
+                    cave.ref,
+                    cave.settlement,
+                    when {
+                        cave.inRegister -> null
+                        cave.isExpedition -> str(R.string.hse_name)
+                        cave.isFvg -> str(R.string.fvg_name)
+                        else -> str(R.string.not_in_register)
+                    },
+                ).joinToString(" · "),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             StatRow(
@@ -152,10 +160,18 @@ fun CaveDetailScreen(
             if (mine.isNotEmpty()) VisitsSection(mine, onOpenVisit)
 
             (register as? RegisterState.Loaded)?.entry?.images?.takeIf { it.isNotEmpty() }?.let {
-                Gallery(it, str(if (cave.isExpedition) R.string.hse_short else R.string.gallery_caption))
+                val captionRes = when {
+                    cave.isExpedition -> R.string.hse_short
+                    cave.isFvg -> R.string.fvg_short
+                    else -> R.string.gallery_caption
+                }
+                Gallery(it, str(captionRes))
             }
-            if (cave.isExpedition) cave.mainEntrance?.let { ExpeditionSection(it, register) }
-            else if (cave.ref != null) RegisterSection(cave.ref, register)
+            when {
+                cave.isExpedition -> cave.mainEntrance?.let { ExpeditionSection(it, register) }
+                cave.isFvg -> cave.mainEntrance?.let { FvgSection(it, register) }
+                cave.ref != null -> RegisterSection(cave.ref, register)
+            }
 
             if (cave.entrances.size > 1) {
                 SectionTitle(str(R.string.entrances_title, cave.entrances.size))
@@ -170,7 +186,7 @@ fun CaveDetailScreen(
                     )
                 }
             }
-            cave.mainEntrance?.takeUnless { it.isExpedition }?.let { OsmSection(it, it.tags) }
+            cave.mainEntrance?.takeUnless { it.isExternal }?.let { OsmSection(it, it.tags) }
         }
 
         if (positioning) {

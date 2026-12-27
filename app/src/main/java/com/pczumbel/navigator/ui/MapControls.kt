@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Directions
 import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.LocationSearching
@@ -58,6 +59,7 @@ import com.pczumbel.navigator.map.ScaleMode
 import com.pczumbel.navigator.map.ringSpacing
 import com.pczumbel.navigator.map.roundDistanceLabel
 import com.pczumbel.navigator.map.roundDistanceWithin
+import com.pczumbel.navigator.plural
 import com.pczumbel.navigator.str
 import com.pczumbel.navigator.tiles.DownloadState
 import com.pczumbel.navigator.ui.theme.mapColors
@@ -93,6 +95,31 @@ fun OfflineBadge() {
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
         )
+    }
+}
+
+@Composable
+fun MapFilterBadge(count: Int, onClear: () -> Unit) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        shadowElevation = 2.dp,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+        ) {
+            Icon(Icons.Rounded.FilterList, contentDescription = null, modifier = Modifier.size(16.dp))
+            Text(
+                plural(R.plurals.map_filter_active, count),
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(start = 6.dp, end = 2.dp),
+            )
+            IconButton(onClick = onClear, modifier = Modifier.size(28.dp)) {
+                Icon(Icons.Rounded.Close, contentDescription = str(R.string.clear_filter), modifier = Modifier.size(16.dp))
+            }
+        }
     }
 }
 

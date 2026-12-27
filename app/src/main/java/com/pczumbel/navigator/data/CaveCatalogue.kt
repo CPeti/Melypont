@@ -34,6 +34,13 @@ data class CatalogueCave(
     val isFvg: Boolean get() = FvgCaves.owns(key)
     val isExternal: Boolean get() = isExpedition || isFvg
 
+    val country: CaveCountry
+        get() = when {
+            isExpedition -> CaveCountry.MONTENEGRO
+            isFvg -> CaveCountry.ITALY
+            else -> CaveCountry.HUNGARY
+        }
+
     /** What [Cadastre] finds the cave's page by. */
     val pageRef: String? get() = if (isExternal) key else ref
 
@@ -121,8 +128,17 @@ enum class CaveSort(@StringRes private val labelRes: Int) {
     val label: String get() = str(labelRes)
 }
 
+enum class CaveCountry(@StringRes private val labelRes: Int) {
+    HUNGARY(R.string.country_hungary),
+    MONTENEGRO(R.string.country_montenegro),
+    ITALY(R.string.country_italy);
+
+    val label: String get() = str(labelRes)
+}
+
 data class CaveFilter(
     val query: String = "",
+    val country: CaveCountry? = null,
     val minLengthM: Int? = null,
     val minVerticalM: Int? = null,
     val settlement: String? = null,
@@ -150,6 +166,7 @@ fun filterCaves(
     val needle = foldAccents(filter.query)
     val matches = caves.filter { c ->
         (needle.isEmpty() || c.searchText.any { needle in it }) &&
+            (filter.country == null || c.country == filter.country) &&
             (filter.minLengthM == null || (c.lengthM ?: 0.0) >= filter.minLengthM) &&
             (filter.minVerticalM == null || (c.verticalM ?: 0.0) >= filter.minVerticalM) &&
             (filter.settlement == null || c.settlement == filter.settlement) &&

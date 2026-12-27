@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -52,6 +53,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pczumbel.navigator.R
 import com.pczumbel.navigator.appContainer
 import com.pczumbel.navigator.data.CatalogueCave
+import com.pczumbel.navigator.data.CaveCountry
 import com.pczumbel.navigator.data.CaveFilter
 import com.pczumbel.navigator.data.CaveSort
 import com.pczumbel.navigator.data.accessLabel
@@ -65,6 +67,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 class CavesViewModel(app: Application) : AndroidViewModel(app) {
@@ -114,8 +117,17 @@ class CavesViewModel(app: Application) : AndroidViewModel(app) {
         Listing(filter, filterCaves(caves, filter, visited, wished, from.lat, from.lon), visited, wished, from)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val settlements = combine(container.catalogue.caves, filter) { caves, _ ->
-        caves.orEmpty().mapNotNull { it.settlement }.distinct().sortedBy(::foldAccents)
+    val countries = container.catalogue.caves
+        .map { caves -> caves.orEmpty().map { it.country }.distinct().sortedBy { it.ordinal } }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val settlements = combine(container.catalogue.caves, filter) { caves, f ->
+        caves.orEmpty()
+            .filter { f.country == null || it.country == f.country }
+            .mapNotNull { it.settlement }
+            .distinct()
+            .sortedBy(::foldAccents)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 }
 
@@ -133,10 +145,11 @@ private val ACCESS = listOf(
 /** The cadastre: every cave in the national register, plus map entrances it doesn't list. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CavesScreen(mapVm: MapViewModel, onOpenCave: (CatalogueCave) -> Unit) {
+fun CavesScreen(mapVm: MapViewModel, onOpenCave: (CatalogueCave) -> Unit, onShowOnMap: () -> Unit) {
     val vm: CavesViewModel = viewModel()
     val filter by vm.filter.collectAsStateWithLifecycle()
     val listing by vm.listing.collectAsStateWithLifecycle()
+    val countries by vm.countries.collectAsStateWithLifecycle()
     var showSettlements by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
 
@@ -160,6 +173,17 @@ fun CavesScreen(mapVm: MapViewModel, onOpenCave: (CatalogueCave) -> Unit) {
     TabScaffold(
         header = {
             ScreenHeader(str(R.string.tab_caves), listing?.let { str(R.string.list_count, it.caves.size) }) {
+                if (filter.active || filter.query.isNotBlank()) {
+                    TextButton(
+                        onClick = {
+                            mapVm.applyMapFilter(filter, listing?.caves.orEmpty())
+                            onShowOnMap()
+                        },
+                    ) {
+                        Icon(Icons.Rounded.Map, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(str(R.string.show_on_map), modifier = Modifier.padding(start = 6.dp))
+                    }
+                }
                 SortMenu(filter.sort) { vm.update { copy(sort = it) } }
             }
         },
@@ -183,7 +207,19 @@ fun CavesScreen(mapVm: MapViewModel, onOpenCave: (CatalogueCave) -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (filter.active) TextButton(onClick = vm::clearFilters) { Text(str(R.string.clear)) }
+                if (filter.active) TextButton(
+                    onClick = {
+                        vm.clearFilters()
+                        mapVm.clearMapFilter()
+                    },
+                ) { Text(str(R.string.clear)) }
+                if (countries.size > 1 || filter.country != null) {
+                    ChoiceChip(
+                        label = str(R.string.country), chosen = filter.country, options = countries.ifEmpty { CaveCountry.entries },
+                        text = { it.label },
+                        onChoose = { vm.update { copy(country = it, settlement = if (it != country) null else settlement) } },
+                    )
+                }
                 ToggleChip(str(R.string.filter_on_map), filter.onMap) { vm.update { copy(onMap = !onMap) } }
                 ChoiceChip(
                     label = str(R.string.length), chosen = filter.minLengthM, options = LENGTHS,

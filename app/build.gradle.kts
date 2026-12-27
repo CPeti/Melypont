@@ -21,8 +21,12 @@ android {
         applicationId = "com.pczumbel.navigator"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.2.0"
+        versionCode = 7
+        versionName = "1.3.0"
+        // Modern Android phones are 64-bit ARM; excluding x86/32-bit keeps ML Kit's native lib small.
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
     }
 
     buildTypes {
@@ -54,6 +58,7 @@ android {
 
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        jniLibs.useLegacyPackaging = true
     }
 }
 
@@ -86,6 +91,8 @@ dependencies {
     implementation(libs.play.services.location)
     // Register photos; its disk cache also makes viewed photos available offline.
     implementation(libs.coil.compose)
+    // Optional on-device translation models (downloaded only if enabled under More).
+    implementation(libs.mlkit.translate)
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)

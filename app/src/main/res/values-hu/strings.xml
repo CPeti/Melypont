@@ -593,4 +593,34 @@
         <item quantity="one">%1$d barlang, szinkronizálva: %2$s</item>
         <item quantity="other">%1$d barlang, szinkronizálva: %2$s</item>
     </plurals>
+
+    <!-- Cave description translation -->
+    <string name="translation_group">Fordítás</string>
+    <string name="offline_translation">Offline fordítás</string>
+    <string name="offline_translation_about">Barlang-leírások fordítása a telefonon térerő nélkül, online fordítás helyett</string>
+    <string name="translate_models_download">Nyelvi modellek letöltése</string>
+    <string name="translate_models_about">Olasz és magyar offline modellek, kb. 60 MB</string>
+    <string name="translate_models_downloading">Nyelvi modellek letöltése…</string>
+    <string name="translate_models_ready">Olasz és magyar modellek letöltve offline használatra</string>
+    <string name="translate_models_delete">Offline nyelvi modellek törlése</string>
+    <string name="translate_models_failed">Nem sikerült a nyelvi modellek kezelése: %s</string>
+    <string name="translate_button">Fordítás</string>
+    <string name="translate_original">Eredeti</string>
+    <string name="translate_failed">Nem sikerült lefordítani: %s</string>
+    <string name="translate_offline_missing">Az offline fordítási modellek még nincsenek letöltve (Több → Offline fordítás).</string>
+    <string name="translate_status">A fordító szolgáltatás hibát adott vissza (%d).</string>
+    <string name="translate_unreadable">Nem sikerült kiolvasni a fordítás válaszát.</string>
+    <string name="translate_unsupported">Nem támogatott nyelv: %s.</string>
+
+    <!-- Country filter -->
+    <string name="country">Ország</string>
+    <string name="country_hungary">Magyarország</string>
+    <string name="country_montenegro">Montenegró</string>
+    <string name="country_italy">Olaszország</string>
+    <string name="show_on_map">Térképen</string>
+    <string name="clear_filter">Szűrő törlése</string>
+    <plurals name="map_filter_active">
+        <item quantity="one">Szűrve: %d barlang</item>
+        <item quantity="other">Szűrve: %d barlang</item>
+    </plurals>
 </resources>

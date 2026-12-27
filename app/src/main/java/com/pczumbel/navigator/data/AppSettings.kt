@@ -26,5 +26,7 @@ class AppSettings(context: Context) {
     val expeditionCaves = Toggle("expedition_caves", false)
     /** The caves of [FvgCaves], everywhere caves are shown. */
     val fvgCaves = Toggle("fvg_caves", false)
+    /** Use on-device ML Kit models for cave descriptions instead of calling Google Translate online. */
+    val offlineTranslation = Toggle("offline_translation", false)
     val showCaveNames = Toggle("show_cave_names", false)
 }

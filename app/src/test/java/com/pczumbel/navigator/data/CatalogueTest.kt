@@ -98,4 +98,18 @@ class CatalogueTest {
         assertTrue(entrance(-5, "x").isEventLocation)
         assertFalse(entrance(5, "x").isEventLocation)
     }
+
+    @Test fun filtersByCountry() {
+        val mixed = buildCatalogue(
+            register = listOf(RegisterCave("4762-1", "Pál-völgyi-barlang")),
+            entrances = listOf(
+                entrance(Cave.expeditionId(10), "Lovćen-1", "hse:1", lat = 42.4, lon = 18.8),
+                entrance(Cave.fvgId(20), "Grotta Gigante", "fvg:2", lat = 45.7, lon = 13.7),
+            ),
+            positions = emptyList(),
+        )
+        assertEquals(listOf("Pál-völgyi-barlang"), filterCaves(mixed, CaveFilter(country = CaveCountry.HUNGARY), emptySet(), emptySet(), 0.0, 0.0).map { it.name })
+        assertEquals(listOf("Lovćen-1"), filterCaves(mixed, CaveFilter(country = CaveCountry.MONTENEGRO), emptySet(), emptySet(), 0.0, 0.0).map { it.name })
+        assertEquals(listOf("Grotta Gigante"), filterCaves(mixed, CaveFilter(country = CaveCountry.ITALY), emptySet(), emptySet(), 0.0, 0.0).map { it.name })
+    }
 }

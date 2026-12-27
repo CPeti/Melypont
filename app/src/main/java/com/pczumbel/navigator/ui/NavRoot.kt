@@ -112,7 +112,11 @@ fun NavRoot() {
                 )
             }
             composable(Routes.CAVES) {
-                CavesScreen(mapVm, onOpenCave = { nav.navigate(Routes.cave(it.key)) })
+                CavesScreen(
+                    mapVm = mapVm,
+                    onOpenCave = { nav.navigate(Routes.cave(it.key)) },
+                    onShowOnMap = { nav.toTab(Routes.MAP) },
+                )
             }
             composable("cave/{key}") { entry ->
                 val key = entry.arguments?.getString("key").orEmpty()

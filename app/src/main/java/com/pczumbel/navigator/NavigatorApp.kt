@@ -8,6 +8,7 @@ import coil.ImageLoaderFactory
 import coil.disk.DiskCache
 import com.pczumbel.navigator.data.Cadastre
 import com.pczumbel.navigator.data.RoutingData
+import com.pczumbel.navigator.data.Translator
 import com.pczumbel.navigator.map.MapyKey
 import org.osmdroid.config.Configuration
 import java.io.File
@@ -23,6 +24,7 @@ class NavigatorApp : Application(), ImageLoaderFactory {
         configureOsmdroid(this)
         RoutingData.init(this)
         Cadastre.init(File(filesDir, "cadastre"))
+        Translator.init(File(filesDir, "translations"))
         MapyKey.value = container.layerPrefs.mapyApiKey
     }
 

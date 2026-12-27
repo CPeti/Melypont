@@ -190,10 +190,15 @@ fun MapScreen(
     val mappedCaves by remember(queryBox) {
         queryBox?.let { caveRepo.observeInBox(it.toBoundingBox()) } ?: flowOf(emptyList())
     }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val filteredKeys by vm.mapFilteredKeys.collectAsStateWithLifecycle()
 
     // The user's own positions are few, so they are simply always there with the caves shown.
-    val caves = remember(mappedCaves, positions, vm.cavesVisible) {
-        if (vm.cavesVisible) mappedCaves + positions.map { it.asCave() } else emptyList()
+    val caves = remember(mappedCaves, positions, vm.cavesVisible, filteredKeys) {
+        val keys = filteredKeys
+        if (!vm.cavesVisible) emptyList()
+        else (mappedCaves + positions.map { it.asCave() }).let { all ->
+            if (keys == null) all else all.filter { it.key in keys }
+        }
     }
 
     val headingProvider = remember { HeadingProvider(context) }
@@ -593,6 +598,9 @@ fun MapScreen(
                     else -> SearchPill(onClick = { searchTarget = SearchTarget.Select })
                 }
                 if (offlineOnly && searchTarget == null) OfflineBadge()
+                filteredKeys?.takeIf { searchTarget == null && !eventMode }?.let { keys ->
+                    MapFilterBadge(count = keys.size, onClear = vm::clearMapFilter)
+                }
                 (downloadState as? DownloadState.Running)?.let {
                     DownloadProgressCard(it, onCancel = { vm.downloader.cancel() })
                 }

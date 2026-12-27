@@ -16,10 +16,13 @@ import com.pczumbel.navigator.appContainer
 import com.pczumbel.navigator.coordinates
 import com.pczumbel.navigator.data.CatalogueCave
 import com.pczumbel.navigator.data.Cave
+import com.pczumbel.navigator.data.CaveFilter
 import com.pczumbel.navigator.data.CaveSearchIndex
 import com.pczumbel.navigator.data.EventEntity
 import com.pczumbel.navigator.data.RoutePlan
 import com.pczumbel.navigator.data.RouteService
+import com.pczumbel.navigator.data.Translator
+import com.pczumbel.navigator.data.filterCaves
 import com.pczumbel.navigator.data.haversineMetres
 import com.pczumbel.navigator.map.CLUSTER_BELOW_ZOOM
 import com.pczumbel.navigator.map.CameraState
@@ -40,6 +43,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -108,6 +112,42 @@ class MapViewModel(app: Application, private val saved: SavedStateHandle) : Andr
 
     /** The transient line at the bottom of the map. */
     var message by mutableStateOf<String?>(null)
+
+    /** Optional filter carried over from the Caves tab; null means every cave is shown. */
+    val mapFilter = MutableStateFlow<CaveFilter?>(null)
+
+    /** Keys of caves matching [mapFilter], or null when no map filter is active. */
+    val mapFilteredKeys: StateFlow<Set<String>?> = combine(
+        container.catalogue.caves, mapFilter, container.logbook.visits, container.logbook.wishes,
+    ) { caves, filter, visits, wishes ->
+        if (filter == null || caves == null) return@combine null
+        val visited = visits.flatMapTo(HashSet()) { it.caveKeys }
+        val wished = wishes.mapTo(HashSet()) { it.caveKey }
+        filterCaves(caves, filter, visited, wished, 0.0, 0.0).mapTo(HashSet()) { it.key }
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun applyMapFilter(filter: CaveFilter, matchingCaves: List<CatalogueCave>) {
+        mapFilter.value = filter
+        if (!cavesVisible) {
+            cavesVisible = true
+            layerPrefs.cavesVisible = true
+        }
+        val keys = matchingCaves.mapTo(HashSet()) { it.key }
+        if (selectedCave != null && selectedCave!!.key !in keys) select(null)
+        val points = matchingCaves.flatMap { it.entrances }.map { GeoPoint(it.lat, it.lon) }
+        if (points.isNotEmpty()) {
+            if (locateMode != LocateMode.OFF) locateMode = LocateMode.OFF
+            pendingMove = if (points.size == 1) {
+                MapMove.Centre(points[0].latitude, points[0].longitude, minZoom = CLUSTER_BELOW_ZOOM + 1.0)
+            } else {
+                MapMove.Frame(BoundingBox.fromGeoPointsSafe(points).increaseByScale(1.15f))
+            }
+        }
+    }
+
+    fun clearMapFilter() {
+        mapFilter.value = null
+    }
 
     /** Every entrance on the map, ready to search; null until the catalogue has loaded. */
     val searchIndex: StateFlow<CaveSearchIndex?> = container.catalogue.caves
@@ -220,6 +260,45 @@ class MapViewModel(app: Application, private val saved: SavedStateHandle) : Andr
                 .onSuccess { if (first) settings.fvgCaves.set(true) }
                 .onFailure { fvgError = str(R.string.fvg_failed, it.reason()) }
             syncingFvg = false
+        }
+    }
+
+    // ---- offline translation models ---------------------------------------------------------
+    var offlineModelsReady by mutableStateOf(false)
+        private set
+    var downloadingModels by mutableStateOf(false)
+        private set
+    var translationError by mutableStateOf<String?>(null)
+        private set
+
+    fun downloadTranslationModels() {
+        if (downloadingModels) return
+        downloadingModels = true
+        translationError = null
+        viewModelScope.launch {
+            Translator.downloadOfflineModels()
+                .onSuccess {
+                    offlineModelsReady = true
+                    settings.offlineTranslation.set(true)
+                }
+                .onFailure {
+                    translationError = str(R.string.translate_models_failed, it.reason())
+                    if (!offlineModelsReady) settings.offlineTranslation.set(false)
+                }
+            downloadingModels = false
+        }
+    }
+
+    fun deleteTranslationModels() {
+        if (downloadingModels) return
+        translationError = null
+        viewModelScope.launch {
+            Translator.deleteOfflineModels()
+                .onSuccess {
+                    offlineModelsReady = false
+                    settings.offlineTranslation.set(false)
+                }
+                .onFailure { translationError = str(R.string.translate_models_failed, it.reason()) }
         }
     }
 
@@ -511,6 +590,14 @@ class MapViewModel(app: Application, private val saved: SavedStateHandle) : Andr
                     if (selectedCave?.isFvg == true) select(null)
                 } else if (!container.fvg.hasData()) {
                     syncFvg()
+                }
+            }
+        }
+        viewModelScope.launch {
+            offlineModelsReady = Translator.offlineModelsReady()
+            settings.offlineTranslation.flow.collect { on ->
+                if (on && !offlineModelsReady) {
+                    downloadTranslationModels()
                 }
             }
         }

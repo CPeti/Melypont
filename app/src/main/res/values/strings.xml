@@ -594,4 +594,34 @@
         <item quantity="one">%1$d cave, synced %2$s</item>
         <item quantity="other">%1$d caves, synced %2$s</item>
     </plurals>
+
+    <!-- Cave description translation -->
+    <string name="translation_group">Translation</string>
+    <string name="offline_translation">Offline translation</string>
+    <string name="offline_translation_about">Translate cave descriptions on the phone without signal instead of online</string>
+    <string name="translate_models_download">Download language models</string>
+    <string name="translate_models_about">Italian and Hungarian on-device models, about 60 MB</string>
+    <string name="translate_models_downloading">Downloading language models…</string>
+    <string name="translate_models_ready">Italian and Hungarian models installed for offline use</string>
+    <string name="translate_models_delete">Remove offline language models</string>
+    <string name="translate_models_failed">Couldn’t update language models: %s</string>
+    <string name="translate_button">Translate</string>
+    <string name="translate_original">Original</string>
+    <string name="translate_failed">Couldn’t translate: %s</string>
+    <string name="translate_offline_missing">Offline translation models aren’t downloaded yet (More → Offline translation).</string>
+    <string name="translate_status">Translation service answered with error %d.</string>
+    <string name="translate_unreadable">Couldn’t read the translation response.</string>
+    <string name="translate_unsupported">Unsupported language: %s.</string>
+
+    <!-- Country filter -->
+    <string name="country">Country</string>
+    <string name="country_hungary">Hungary</string>
+    <string name="country_montenegro">Montenegro</string>
+    <string name="country_italy">Italy</string>
+    <string name="show_on_map">On map</string>
+    <string name="clear_filter">Clear filter</string>
+    <plurals name="map_filter_active">
+        <item quantity="one">Filtered: %d cave</item>
+        <item quantity="other">Filtered: %d caves</item>
+    </plurals>
 </resources>

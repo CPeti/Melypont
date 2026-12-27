@@ -48,6 +48,7 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -99,6 +100,7 @@ import com.pczumbel.navigator.data.CadastreEntry
 import com.pczumbel.navigator.data.Cave
 import com.pczumbel.navigator.data.ExpeditionCaves
 import com.pczumbel.navigator.data.FvgCaves
+import com.pczumbel.navigator.data.Translator
 import com.pczumbel.navigator.data.Visit
 import com.pczumbel.navigator.data.explorationLabel
 import com.pczumbel.navigator.data.featureLabel
@@ -548,8 +550,7 @@ fun RegisterSection(ref: String?, state: RegisterState) {
                 e.visiting.forEach { KeyValue(registerLabel(it.label), it.value) }
             }
             e.description?.let {
-                Spacer(Modifier.height(10.dp))
-                Text(it, style = MaterialTheme.typography.bodyMedium)
+                TranslatableText(title = str(R.string.tag_description), text = it, sourceLang = "hu")
             }
             LinkButton(str(R.string.open_register_page)) { uri.openUri(e.url) }
         }
@@ -584,9 +585,7 @@ fun ExpeditionSection(cave: Cave, state: RegisterState) {
             state.entry.fields.filterNot { it.label == "Feltártság" }.forEach { KeyValue(registerLabel(it.label), it.value) }
             SavedCopyNote(state)
             state.entry.sections.forEach {
-                Spacer(Modifier.height(10.dp))
-                Text(registerLabel(it.label), style = MaterialTheme.typography.labelLarge)
-                Text(it.value, style = MaterialTheme.typography.bodyMedium)
+                TranslatableText(title = registerLabel(it.label), text = it.value, sourceLang = "hu")
             }
         }
     }
@@ -617,13 +616,79 @@ fun FvgSection(cave: Cave, state: RegisterState) {
             state.entry.fields.forEach { KeyValue(registerLabel(it.label), it.value) }
             SavedCopyNote(state)
             state.entry.sections.forEach {
-                Spacer(Modifier.height(10.dp))
-                Text(registerLabel(it.label), style = MaterialTheme.typography.labelLarge)
-                Text(it.value, style = MaterialTheme.typography.bodyMedium)
+                TranslatableText(title = registerLabel(it.label), text = it.value, sourceLang = "it")
             }
         }
     }
     LinkButton(str(R.string.fvg_open_page)) { uri.openUri(FvgCaves.pageUrl(cave)) }
+}
+
+/**
+ * A cave description block with an optional Translate / Original toggle when the text is in
+ * another language than the app. Uses cached translations immediately, then either on-device
+ * ML Kit (if enabled) or Google Translate online.
+ */
+@Composable
+private fun TranslatableText(title: String, text: String, sourceLang: String) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val targetLang = Strings.language.value.code
+    val canTranslate = sourceLang != targetLang
+
+    var translated by remember(text, sourceLang, targetLang) {
+        mutableStateOf<String?>(null)
+    }
+    var showTranslated by remember(text, sourceLang, targetLang) { mutableStateOf(false) }
+    var loading by remember(text, sourceLang, targetLang) { mutableStateOf(false) }
+    var error by remember(text, sourceLang, targetLang) { mutableStateOf<String?>(null) }
+
+    Spacer(Modifier.height(10.dp))
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+        if (canTranslate) {
+            TextButton(
+                onClick = {
+                    if (loading) return@TextButton
+                    if (translated != null) {
+                        showTranslated = !showTranslated
+                        error = null
+                        return@TextButton
+                    }
+                    loading = true
+                    error = null
+                    val settings = context.appContainer.settings
+                    scope.launch {
+                        Translator.translate(
+                            text = text,
+                            sourceLang = sourceLang,
+                            targetLang = targetLang,
+                            preferOffline = settings.offlineTranslation.value,
+                            offlineOnly = settings.offlineOnly.value,
+                        ).fold(
+                            onSuccess = {
+                                translated = it
+                                showTranslated = true
+                            },
+                            onFailure = {
+                                error = str(R.string.translate_failed, it.reason())
+                            },
+                        )
+                        loading = false
+                    }
+                },
+            ) {
+                if (loading) {
+                    CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                } else {
+                    Icon(Icons.Rounded.Translate, contentDescription = null, modifier = Modifier.size(16.dp))
+                }
+                Spacer(Modifier.width(6.dp))
+                Text(str(if (showTranslated) R.string.translate_original else R.string.translate_button))
+            }
+        }
+    }
+    error?.let { Muted(it) }
+    Text(if (showTranslated && translated != null) translated!! else text, style = MaterialTheme.typography.bodyMedium)
 }
 
 @Composable

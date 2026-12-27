@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Key
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.SdStorage
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Terrain
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -61,6 +63,31 @@ fun MoreScreen(vm: MapViewModel, onOpenPacks: () -> Unit) {
     TabScaffold(header = { ScreenHeader(str(R.string.tab_more)) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             LanguageGroup()
+            SettingsGroup(str(R.string.translation_group)) {
+                ToggleRow(
+                    Icons.Rounded.Translate,
+                    str(R.string.offline_translation),
+                    str(R.string.offline_translation_about),
+                    vm.settings.offlineTranslation,
+                )
+                if (vm.offlineModelsReady) {
+                    ActionRow(
+                        Icons.Rounded.Delete,
+                        str(R.string.translate_models_delete),
+                        vm.translationError ?: str(R.string.translate_models_ready),
+                    ) { vm.deleteTranslationModels() }
+                } else {
+                    ActionRow(
+                        Icons.Rounded.Download,
+                        str(R.string.translate_models_download),
+                        when {
+                            vm.downloadingModels -> str(R.string.translate_models_downloading)
+                            else -> vm.translationError ?: str(R.string.translate_models_about)
+                        },
+                    ) { vm.downloadTranslationModels() }
+                }
+                if (vm.downloadingModels) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+            }
             SettingsGroup(str(R.string.maps)) {
                 ActionRow(Icons.Rounded.SdStorage, str(R.string.offline_maps), str(R.string.offline_maps_about), onOpenPacks)
                 ToggleRow(

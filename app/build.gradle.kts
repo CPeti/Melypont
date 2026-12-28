@@ -21,8 +21,8 @@ android {
         applicationId = "com.pczumbel.navigator"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.3.0"
+        versionCode = 8
+        versionName = "1.3.1"
         // Modern Android phones are 64-bit ARM; excluding x86/32-bit keeps ML Kit's native lib small.
         ndk {
             abiFilters += "arm64-v8a"
@@ -91,6 +91,8 @@ dependencies {
     implementation(libs.play.services.location)
     // Register photos; its disk cache also makes viewed photos available offline.
     implementation(libs.coil.compose)
+    // Subsampling tiled zoom so huge survey maps (e.g. 13,000+ px) render at full original resolution.
+    implementation(libs.telephoto.zoomable.coil)
     // Optional on-device translation models (downloaded only if enabled under More).
     implementation(libs.mlkit.translate)
 

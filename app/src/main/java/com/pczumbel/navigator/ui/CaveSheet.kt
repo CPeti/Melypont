@@ -91,6 +91,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
+import me.saket.telephoto.zoomable.ZoomSpec
+import me.saket.telephoto.zoomable.coil.ZoomableAsyncImage
+import me.saket.telephoto.zoomable.rememberZoomableImageState
+import me.saket.telephoto.zoomable.rememberZoomableState
 import com.pczumbel.navigator.R
 import com.pczumbel.navigator.Strings
 import com.pczumbel.navigator.appContainer
@@ -423,63 +427,40 @@ fun Gallery(images: List<Any>, caption: String? = str(R.string.gallery_caption))
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(16.dp),
                 )
-                IconButton(
-                    onClick = { openAt = null },
+                Row(
                     modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Rounded.Close, contentDescription = str(R.string.close_photos), tint = Color.White)
+                    val current = images.getOrNull(pager.currentPage) as? String
+                    if (current != null && current.startsWith("http")) {
+                        val uri = LocalUriHandler.current
+                        IconButton(onClick = { uri.openUri(current) }) {
+                            Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, tint = Color.White)
+                        }
+                    }
+                    IconButton(onClick = { openAt = null }) {
+                        Icon(Icons.Rounded.Close, contentDescription = str(R.string.close_photos), tint = Color.White)
+                    }
                 }
             }
         }
     }
 }
 
-/** Pinch to zoom, drag to pan while zoomed; double-tap toggles 2.5×. Swiping pages works at 1×. */
+/**
+ * Subsampling deep-zoom viewer: decodes only the visible region at full original pixel resolution
+ * via BitmapRegionDecoder, so huge survey maps (e.g. 13,000+ px) stay razor-sharp when zoomed in.
+ */
 @Composable
 private fun ZoomableImage(url: Any) {
-    var scale by remember(url) { mutableFloatStateOf(1f) }
-    var offset by remember(url) { mutableStateOf(Offset.Zero) }
-    Box(
-        Modifier
-            .fillMaxSize()
-            .pointerInput(url) {
-                detectTapGestures(onDoubleTap = {
-                    if (scale > 1f) {
-                        scale = 1f
-                        offset = Offset.Zero
-                    } else {
-                        scale = 2.5f
-                    }
-                })
-            }
-            .pointerInput(url) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
-                    do {
-                        val event = awaitPointerEvent()
-                        val zoom = event.calculateZoom()
-                        val pan = event.calculatePan()
-                        // Only take over when zooming or already zoomed, so the pager can still
-                        // swipe between photos at normal size.
-                        if (zoom != 1f || scale > 1f) {
-                            scale = (scale * zoom).coerceIn(1f, 5f)
-                            offset = if (scale == 1f) Offset.Zero else offset + pan
-                            event.changes.forEach { if (it.positionChanged()) it.consume() }
-                        }
-                    } while (event.changes.any { it.pressed })
-                }
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        AsyncImage(
-            model = url,
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer(scaleX = scale, scaleY = scale, translationX = offset.x, translationY = offset.y),
-        )
-    }
+    val zoomState = rememberZoomableState(zoomSpec = ZoomSpec(maxZoomFactor = 20f))
+    val imageState = rememberZoomableImageState(zoomState)
+    ZoomableAsyncImage(
+        model = url,
+        contentDescription = null,
+        state = imageState,
+        modifier = Modifier.fillMaxSize(),
+    )
 }
 
 fun entranceLabel(tags: Map<String, String>, entranceType: String?): String = when {
